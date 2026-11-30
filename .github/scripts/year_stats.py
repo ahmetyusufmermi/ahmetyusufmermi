@@ -24,6 +24,8 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
       totalCommitContributions
+      totalPullRequestContributions
+      totalIssueContributions
       restrictedContributionsCount
       contributionCalendar {
         totalContributions
@@ -36,6 +38,9 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 
 ICONS = {
     "commit": '<circle cx="8" cy="8" r="3"/><path d="M0 8h5M11 8h5"/>',
+    "pr": '<circle cx="4" cy="3.5" r="1.8"/><circle cx="4" cy="12.5" r="1.8"/><circle cx="12" cy="12.5" r="1.8"/>'
+          '<path d="M4 5.3v5.4M12 10.7V6.5a2 2 0 0 0-2-2H7.5M9 3 7.5 4.5 9 6"/>',
+    "issue": '<circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="1.2"/>',
     "grid": '<rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="1" width="5.5" height="5.5" rx="1"/>'
             '<rect x="1" y="9.5" width="5.5" height="5.5" rx="1"/><rect x="9.5" y="9.5" width="5.5" height="5.5" rx="1"/>',
     "calendar": '<rect x="1.5" y="3" width="13" height="11.5" rx="1.5"/><path d="M1.5 7h13M5 1v3.5M11 1v3.5"/>',
@@ -71,6 +76,8 @@ def fetch(year, now):
     ]
     return {
         "commits": c["totalCommitContributions"] + c["restrictedContributionsCount"],
+        "prs": c["totalPullRequestContributions"],
+        "issues": c["totalIssueContributions"],
         "contributions": c["contributionCalendar"]["totalContributions"],
         "active_days": sum(1 for d in days if d["contributionCount"] > 0),
         "best_day": max((d["contributionCount"] for d in days), default=0),
@@ -80,12 +87,14 @@ def fetch(year, now):
 def render(year, stats, progress):
     rows = [
         ("commit", f"Total Commits ({year}):", stats["commits"]),
+        ("pr", f"Total PRs ({year}):", stats["prs"]),
+        ("issue", f"Total Issues ({year}):", stats["issues"]),
         ("grid", f"Total Contributions ({year}):", stats["contributions"]),
         ("calendar", f"Active Days ({year}):", stats["active_days"]),
         ("bolt", "Most in One Day:", stats["best_day"]),
     ]
     body = "".join(
-        f'<g class="stagger" style="animation-delay:{450 + i * 150}ms" transform="translate(25,{72 + i * 28})">'
+        f'<g class="stagger" style="animation-delay:{450 + i * 150}ms" transform="translate(25,{70 + i * 25})">'
         f'<g class="icon" transform="translate(0,-12)">{ICONS[icon]}</g>'
         f'<text class="stat" x="25">{escape(label)}</text>'
         f'<text class="stat" x="245">{value:,}</text></g>'
@@ -95,7 +104,7 @@ def render(year, stats, progress):
     offset = circumference * (1 - progress)
     title = escape(f"{NAME}'s {year} on GitHub")
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="467" height="195" viewBox="0 0 467 195" role="img" aria-label="{title}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="467" height="220" viewBox="0 0 467 220" role="img" aria-label="{title}">
 <title>{title}: {stats['commits']:,} commits</title>
 <style>
 .header {{ font: 600 18px 'Segoe UI', Ubuntu, Sans-Serif; fill: {TITLE}; animation: fadeIn .8s ease-in-out forwards; }}
@@ -111,10 +120,10 @@ def render(year, stats, progress):
 @keyframes ring {{ to {{ stroke-dashoffset: {offset:.2f}; }} }}
 @keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
 </style>
-<rect x="0.5" y="0.5" rx="4.5" width="466" height="194" fill="{BG}"/>
+<rect x="0.5" y="0.5" rx="4.5" width="466" height="219" fill="{BG}"/>
 <text class="header" x="25" y="35">{title}</text>
 {body}
-<g transform="translate(390,107)">
+<g transform="translate(390,124)">
   <circle class="ring-bg" r="40"/>
   <circle class="ring" r="40" transform="rotate(-90)"/>
   <text class="year" text-anchor="middle" y="4">{year}</text>
