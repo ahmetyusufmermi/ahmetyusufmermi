@@ -30,9 +30,7 @@ jobs:
       - name: Generate yearly stats card
         run: python3 .github/scripts/year_stats.py dist/year-stats.svg
         env:
-          # STATS_TOKEN (a personal token) sees private PRs and issues one by one;
-          # the repo token only sees them as an anonymous restricted count
-          GITHUB_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push SVGs to the output branch
         uses: crazy-max/ghaction-github-pages@v4
